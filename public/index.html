@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>问卷系统 - 第二阶段功能演示看板</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .question-card { transition: all 0.3s ease; }
+        .question-card.hidden-question { display: none; }
+        .question-card.visible-question { display: block; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold text-gray-900">📊 问卷系统演示看板</h1>
+                    <span class="ml-3 px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">第二阶段</span>
+                </div>
+                <div class="flex items-center space-x-4" id="nav-user">
+                    <span id="user-info" class="text-sm text-gray-600 hidden"></span>
+                    <button id="logout-btn" onclick="logout()" class="hidden text-sm text-red-600 hover:text-red-800 font-medium">退出登录</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 登录/注册区域 -->
+        <section id="auth-section" class="max-w-md mx-auto">
+            <div class="bg-white rounded-lg shadow-md p-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-gray-900">欢迎访问</h2>
+                    <p class="mt-2 text-sm text-gray-600">请登录或注册以继续</p>
+                </div>
+                
+                <!-- 标签切换 -->
+                <div class="flex mb-6 bg-gray-100 rounded-lg p-1">
+                    <button id="tab-login" onclick="switchTab('login')" class="flex-1 py-2 px-4 rounded-md text-sm font-medium bg-white text-gray-900 shadow-sm transition-all">登录</button>
+                    <button id="tab-register" onclick="switchTab('register')" class="flex-1 py-2 px-4 rounded-md text-sm font-medium text-gray-500 hover:text-gray-900 transition-all">注册</button>
+                </div>
+
+                <!-- 登录表单 -->
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                        <input type="text" id="login-username" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入用户名">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                        <input type="password" id="login-password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入密码">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+                        登录
+                    </button>
+                </form>
+
+                <!-- 注册表单 -->
+                <form id="register-form" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                        <input type="text" id="register-username" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入用户名">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                        <input type="password" id="register-password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="请输入密码">
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors">
+                        注册
+                    </button>
+                </form>
+
+                <div id="auth-message" class="mt-4 text-sm text-center hidden"></div>
+            </div>
+        </section>
+
+        <!-- 功能看板（登录后显示） -->
+        <section id="dashboard-section" class="hidden fade-in">
+            <!-- 标签导航 -->
+            <div class="mb-6 border-b border-gray-200">
+                <nav class="-mb-px flex space-x-8">
+                    <button onclick="switchDashboardTab('surveys')" id="dash-tab-surveys" class="border-blue-500 text-blue-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        📋 我的问卷
+                    </button>
+                    <button onclick="switchDashboardTab('create')" id="dash-tab-create" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        ➕ 创建问卷
+                    </button>
+                    <button onclick="switchDashboardTab('questions')" id="dash-tab-questions" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        📚 题目中心
+                    </button>
+                    <button onclick="switchDashboardTab('stats')" id="dash-tab-stats" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        📈 统计分析
+                    </button>
+                </nav>
+            </div>
+
+            <!-- 我的问卷列表 -->
+            <div id="dash-content-surveys" class="fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">问卷列表</h3>
+                    <button onclick="loadSurveys()" class="text-sm text-blue-600 hover:text-blue-800">🔄 刷新</button>
+                </div>
+                <div id="surveys-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- 问卷卡片将动态插入这里 -->
+                </div>
+                <div id="no-surveys" class="text-center py-12 text-gray-500 hidden">
+                    <p>暂无问卷，点击"创建问卷"开始制作您的第一个问卷</p>
+                </div>
+            </div>
+
+            <!-- 题目中心 -->
+            <div id="dash-content-questions" class="hidden fade-in">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">题目库</h3>
+                        <div class="flex space-x-3">
+                            <button onclick="loadQuestions()" class="text-sm text-blue-600 hover:text-blue-800">🔄 刷新</button>
+                            <button onclick="showCreateQuestionModal()" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm">➕ 创建题目</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 筛选和搜索 -->
+                    <div class="bg-white rounded-lg shadow p-4 mb-6">
+                        <div class="flex gap-4">
+                            <div class="flex-1">
+                                <input type="text" id="question-search" placeholder="搜索题目..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" oninput="loadQuestions()">
+                            </div>
+                            <div>
+                                <select id="question-type-filter" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="loadQuestions()">
+                                    <option value="">所有类型</option>
+                                    <option value="single">单选题</option>
+                                    <option value="multiple">多选题</option>
+                                    <option value="text">文本题</option>
+                                    <option value="number">数字题</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 题目列表 -->
+                    <div id="questions-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 题目卡片将动态插入 -->
+                    </div>
+                    <div id="no-questions" class="text-center py-12 text-gray-500 hidden">
+                        <p>暂无题目，点击"创建题目"开始构建您的题目库</p>
+                    </div>
+                    
+                    <!-- 清理重复题目按钮 -->
+                    <div class="mt-8 border-t pt-6">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h4 class="text-sm font-medium text-gray-700"> 工具</h4>
+                                <p class="text-xs text-gray-500 mt-1">清理重复的题目，保持题目库整洁</p>
+                            </div>
+                            <button onclick="cleanupDuplicateQuestions()" class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm">
+                                🗑️ 清理重复题目
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 创建问卷 -->
+            <div id="dash-content-create" class="hidden fade-in">
+                <div class="max-w-3xl mx-auto">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6">创建新问卷</h3>
+                    <form id="create-survey-form" class="space-y-6">
+                        <!-- 基本信息 -->
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h4 class="text-md font-medium text-gray-900 mb-4">基本信息</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">问卷标题</label>
+                                    <input type="text" id="survey-title" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">问卷描述</label>
+                                    <textarea id="survey-description" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="survey-anonymous" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                    <label for="survey-anonymous" class="ml-2 block text-sm text-gray-900">允许匿名填写</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 配额设置 -->
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <h4 class="text-md font-medium text-gray-900 mb-4">📊 配额设置（第二阶段功能）</h4>
+                            <div class="flex items-center mb-4">
+                                <input type="checkbox" id="quota-enabled" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                <label for="quota-enabled" class="ml-2 block text-sm text-gray-900">启用问卷配额限制</label>
+                            </div>
+                            <div id="quota-settings" class="hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">最大填写人数</label>
+                                <input type="number" id="quota-max" min="1" value="100" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <!-- 题目列表 -->
+                        <div class="bg-white rounded-lg shadow p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="text-md font-medium text-gray-900">题目设置</h4>
+                                <div class="flex space-x-2">
+                                    <button type="button" onclick="showQuestionBankModal()" class="text-sm bg-purple-100 text-purple-700 px-3 py-1 rounded-md hover:bg-purple-200 transition-colors">📚 从题库选择</button>
+                                    <button type="button" onclick="addQuestion()" class="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-md hover:bg-blue-200 transition-colors">+ 添加题目</button>
+                                </div>
+                            </div>
+                            <div id="questions-container" class="space-y-4">
+                                <!-- 题目将动态插入这里 -->
+                            </div>
+                        </div>
+
+                        <div id="create-message" class="hidden mt-4 text-sm text-center"></div>
+                        <div class="flex justify-end space-x-4">
+                            <button type="button" onclick="switchDashboardTab('surveys')" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">取消</button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">创建问卷</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 统计分析 -->
+            <div id="dash-content-stats" class="hidden fade-in">
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">选择问卷</label>
+                    <select id="stats-survey-select" onchange="loadStats()" class="w-full md:w-1/3 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">请选择问卷</option>
+                    </select>
+                </div>
+
+                <div id="stats-container" class="hidden">
+                    <!-- 基础统计 -->
+                    <div class="bg-white rounded-lg shadow p-6 mb-6">
+                        <h4 class="text-lg font-semibold text-gray-900 mb-4">📊 基础频次统计</h4>
+                        <div id="basic-stats" class="space-y-6">
+                            <!-- 统计数据将动态插入 -->
+                        </div>
+                    </div>
+
+                    <!-- 交叉统计 -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h4 class="text-lg font-semibold text-gray-900 mb-4">🔀 交叉统计分析（第二阶段功能）</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">题目 A</label>
+                                <select id="cross-q1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                    <option value="">选择题目</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">题目 B</label>
+                                <select id="cross-q2" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                    <option value="">选择题目</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="loadCrossStats()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700">分析</button>
+                            </div>
+                        </div>
+                        <div id="cross-stats-result" class="overflow-x-auto">
+                            <!-- 交叉统计表格将动态插入 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 问卷填写模式 -->
+        <section id="survey-fill-section" class="hidden fade-in">
+            <div class="max-w-2xl mx-auto">
+                <div class="bg-white rounded-lg shadow-md p-8">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h2 id="fill-survey-title" class="text-2xl font-bold text-gray-900"></h2>
+                            <p id="fill-survey-desc" class="mt-1 text-gray-600"></p>
+                        </div>
+                        <button onclick="closeSurveyFill()" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- 配额提示 -->
+                    <div id="quota-warning" class="hidden mb-6 bg-yellow-50 border border-yellow-200 rounded-md p-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-yellow-800">配额已满</h3>
+                                <p class="text-sm text-yellow-700 mt-1">该问卷已达到最大填写人数限制，无法接受新的回答。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 动态题目容器 -->
+                    <form id="survey-fill-form" class="space-y-6">
+                        <div id="fill-questions-container">
+                            <!-- 题目将动态渲染 -->
+                        </div>
+                        <div id="fill-actions" class="flex justify-end space-x-4 pt-6 border-t">
+                            <button type="button" onclick="submitPartialAnswer()" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">暂存并继续</button>
+                            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">提交回答</button>
+                        </div>
+                    </form>
+
+                    <!-- 提交成功提示 -->
+                    <div id="submit-success" class="hidden text-center py-12">
+                        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+                            <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900">提交成功！</h3>
+                        <p class="text-gray-500 mt-2">感谢您的参与</p>
+                        <button onclick="closeSurveyFill()" class="mt-6 text-blue-600 hover:text-blue-800">返回问卷列表</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // ==================== 全局状态 ====================
+        const API_BASE = '/api';
+        let currentUser = null;
+        let currentToken = localStorage.getItem('token');
+        let currentSurvey = null;
+        let currentAnswers = {};
+        let previousAnswers = [];
+        let questionCounter = 0;
+        let currentSurveyId = null;
+        let currentQuestionId = null;
+        let pathStack = [];
+
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (currentToken) {
+                verifyToken();
+            }
+            setupEventListeners();
+        });
+
+        // ==================== 认证相关 ====================
+        function switchTab(tab) {
+            // 认证相关标签
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            
+            // 仪表盘相关标签
+            const authSection = document.getElementById('auth-section');
+            const dashboardSection = document.getElementById('dashboard-section');
+
+            if (tab === 'login' || tab === 'register') {
+                // 显示认证部分
+                authSection.classList.remove('hidden');
+                dashboardSection.classList.add('hidden');
+                
+                // 切换登录/注册标签
+                if (tab === 'login') {
+                    loginForm.classList.remove('hidden');
+                    registerForm.classList.add('hidden');
+                    tabLogin.classList.add('bg-white', 'text-gray-900', 'shadow-sm');
+                    tabLogin.classList.remove('text-gray-500');
+                    tabRegister.classList.remove('bg-white', 'text-gray-900', 'shadow-sm');
+                    tabRegister.classList.add('text-gray-500');
+                } else {
+                    loginForm.classList.add('hidden');
+                    registerForm.classList.remove('hidden');
+                    tabRegister.classList.add('bg-white', 'text-gray-900', 'shadow-sm');
+                    tabRegister.classList.remove('text-gray-500');
+                    tabLogin.classList.remove('bg-white', 'text-gray-900', 'shadow-sm');
+                    tabLogin.classList.add('text-gray-500');
+                }
+            }
+        }
+
+        function setupEventListeners() {
+            // 登录表单
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+                await login(username, password);
+            });
+
+            // 注册表单
+            document.getElementById('register-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const username = document.getElementById('register-username').value;
+                const password = document.getElementById('register-password').value;
+                await register(username, password);
+            });
+
+            // 创建问卷表单
+            document.getElementById('create-survey-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await createSurvey();
+            });
+
+            // 配额启用切换
+            document.getElementById('quota-enabled').addEventListener('change', (e) => {
+                document.getElementById('quota-settings').classList.toggle('hidden', !e.target.checked);
+            });
+
+            // 填写问卷表单
+            document.getElementById('survey-fill-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await submitSurveyAnswer();
+            });
+        }
+
+        async function login(username, password) {
+            try {
+                const res = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    currentToken = data.token;
+                    currentUser = data.user;
+                    localStorage.setItem('token', currentToken);
+                    showDashboard();
+                    showMessage('auth-message', '登录成功！', 'success');
+                } else {
+                    showMessage('auth-message', data.message || '登录失败', 'error');
+                }
+            } catch (err) {
+                showMessage('auth-message', '网络错误', 'error');
+            }
+        }
+
+        async function register(username, password) {
+            try {
+                const res = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    showMessage('auth-message', '注册成功，请登录', 'success');
+                    switchTab('login');
+                    document.getElementById('login-username').value = username;
+                } else {
+                    showMessage('auth-message', data.message || '注册失败', 'error');
+                }
+            } catch (err) {
+                showMessage('auth-message', '网络错误', 'error');
+            }
+        }
+
+        function logout() {
+            currentToken = null;
+            currentUser = null;
+            localStorage.removeItem('token');
+            location.reload();
+        }
+        
+        // 编辑问卷
+        async function editSurvey(surveyId) {
+            try {
+                // 加载问卷详情
+                const res = await fetch(`${API_BASE}/surveys/${surveyId}`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const survey = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(survey.message || '加载问卷失败');
+                }
+                
+                // 填充表单
+                document.getElementById('survey-title').value = survey.title;
+                document.getElementById('survey-description').value = survey.description;
+                document.getElementById('survey-anonymous').checked = survey.isAnonymous;
+                
+                // 填充配额设置
+                if (survey.quota) {
+                    document.getElementById('quota-enabled').checked = survey.quota.isEnabled;
+                    document.getElementById('quota-max').value = survey.quota.maxResponses || '';
+                } else {
+                    document.getElementById('quota-enabled').checked = false;
+                    document.getElementById('quota-max').value = '';
+                }
+                
+                // 清空现有题目
+                const questionsContainer = document.getElementById('questions-container');
+                questionsContainer.innerHTML = '';
+                
+                // 重置问题计数器
+                questionCounter = 0;
+                
+                // 填充题目
+                if (survey.questions && survey.questions.length > 0) {
+                    survey.questions.forEach(question => {
+                        questionCounter++;
+                        const div = document.createElement('div');
+                        div.className = 'border border-gray-200 rounded-md p-4 question-item';
+                        div.dataset.questionId = question.id;
+                        
+                        // 构建选项HTML
+                        let optionsHtml = '';
+                        if (question.options && question.options.length > 0) {
+                            question.options.forEach((option, index) => {
+                                optionsHtml += `
+                                    <div class="flex items-center space-x-2">
+                                        <input type="text" class="option-text flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm" value="${option.text}" placeholder="选项 ${index + 1}">
+                                        <button type="button" onclick="addOption(this)" class="text-blue-600 hover:text-blue-800 text-sm">+</button>
+                                        <button type="button" onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-800 text-sm">-</button>
+                                    </div>
+                                `;
+                            });
+                        } else {
+                            optionsHtml = `
+                                <div class="flex items-center space-x-2">
+                                    <input type="text" class="option-text flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="选项 1">
+                                    <button type="button" onclick="addOption(this)" class="text-blue-600 hover:text-blue-800 text-sm">+</button>
+                                </div>
+                            `;
+                        }
+                        
+                        // 构建跳转规则HTML
+                        let jumpRulesHtml = '';
+                        if (question.jumpRules && question.jumpRules.length > 0) {
+                            question.jumpRules.forEach((rule, ruleIndex) => {
+                                jumpRulesHtml += `
+                                    <div class="jump-rule-item ${ruleIndex > 0 ? 'mt-2 p-2 border border-gray-100 rounded-md' : ''}">
+                                        <input type="text" class="jump-trigger-value w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2" value="${rule.triggerValue || ''}" placeholder="触发值（选项文本）">
+                                        <select class="jump-operator w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2">
+                                            <option value="equals" ${rule.operator === 'equals' ? 'selected' : ''}>等于</option>
+                                            <option value="contains" ${rule.operator === 'contains' ? 'selected' : ''}>包含</option>
+                                            <option value="greater" ${rule.operator === 'greater' ? 'selected' : ''}>大于</option>
+                                            <option value="less" ${rule.operator === 'less' ? 'selected' : ''}>小于</option>
+                                        </select>
+                                        <select class="jump-target-question w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                            <option value="">选择目标题目</option>
+                                        </select>
+                                        <button type="button" onclick="removeJumpRule(this)" class="mt-1 text-xs text-red-600 hover:text-red-800">删除规则</button>
+                                    </div>
+                                `;
+                            });
+                        } else {
+                            jumpRulesHtml = `
+                                <div class="jump-rule-item">
+                                    <input type="text" class="jump-trigger-value w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2" placeholder="触发值（选项文本）">
+                                    <select class="jump-operator w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2">
+                                        <option value="equals">等于</option>
+                                        <option value="contains">包含</option>
+                                        <option value="greater">大于</option>
+                                        <option value="less">小于</option>
+                                    </select>
+                                    <select class="jump-target-question w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                        <option value="">选择目标题目</option>
+                                    </select>
+                                    <button type="button" onclick="removeJumpRule(this)" class="mt-1 text-xs text-red-600 hover:text-red-800">删除规则</button>
+                                </div>
+                            `;
+                        }
+                        
+                        // 构建题目HTML
+                        div.innerHTML = `
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-sm font-medium text-gray-700">题目 ${questionCounter}</span>
+                                <button type="button" onclick="this.closest('.question-item').remove()" class="text-red-500 hover:text-red-700 text-sm">删除</button>
+                            </div>
+                            <div class="space-y-3">
+                                <input type="text" class="question-text w-full px-3 py-2 border border-gray-300 rounded-md" value="${question.text}" placeholder="题目内容" required>
+                                <select class="question-type w-full px-3 py-2 border border-gray-300 rounded-md">
+                                    <option value="single" ${question.type === 'single' ? 'selected' : ''}>单选题</option>
+                                    <option value="multiple" ${question.type === 'multiple' ? 'selected' : ''}>多选题</option>
+                                    <option value="text" ${question.type === 'text' ? 'selected' : ''}>填空题</option>
+                                </select>
+                                <div class="options-container space-y-2">
+                                    ${optionsHtml}
+                                </div>
+                                <div class="flex items-center space-x-4 text-sm">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="question-required mr-1" ${question.isRequired ? 'checked' : ''}> 必填
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="option-quota-enabled mr-1" ${question.options?.some(opt => opt.optionQuota?.isEnabled) ? 'checked' : ''}> 选项配额
+                                    </label>
+                                </div>
+                                <div class="option-quota-setting ${question.options?.some(opt => opt.optionQuota?.isEnabled) ? '' : 'hidden'}">
+                                    <input type="number" class="option-quota-max w-full px-3 py-2 border border-gray-300 rounded-md text-sm" value="${question.options?.find(opt => opt.optionQuota?.isEnabled)?.optionQuota?.maxSelections || ''}" placeholder="最大选择次数" min="1">
+                                </div>
+                                <div class="jump-rules mt-3 pt-3 border-t border-gray-100">
+                                    <label class="flex items-center text-sm mb-2">
+                                        <input type="checkbox" class="jump-rule-enabled mr-1" ${question.jumpRules?.length > 0 ? 'checked' : ''}> 启用跳转规则
+                                    </label>
+                                    <div class="jump-rule-setting ${question.jumpRules?.length > 0 ? '' : 'hidden'} space-y-3">
+                                        ${jumpRulesHtml}
+                                        <button type="button" onclick="addJumpRule(this)" class="text-xs text-blue-600 hover:text-blue-800">添加跳转规则</button>
+                                    </div>
+                                </div>
+                                <div class="visibility-rules mt-3 pt-3 border-t border-gray-100">
+                                    <label class="flex items-center text-sm mb-2">
+                                        <input type="checkbox" class="visibility-rule-enabled mr-1" ${question.visibilityRules?.length > 0 ? 'checked' : ''}> 启用显示逻辑
+                                    </label>
+                                    <div class="visibility-rule-setting ${question.visibilityRules?.length > 0 ? '' : 'hidden'} space-y-2">
+                                        <select class="visibility-question w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                            <option value="">选择依赖题目</option>
+                                        </select>
+                                        <input type="text" class="visibility-value w-full px-3 py-2 border border-gray-300 rounded-md text-sm" value="${question.visibilityRules?.[0]?.condition?.value || ''}" placeholder="选项值">
+                                        <select class="visibility-visible w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                            <option value="true" ${question.visibilityRules?.[0]?.isVisible === true ? 'selected' : ''}>显示</option>
+                                            <option value="false" ${question.visibilityRules?.[0]?.isVisible === false ? 'selected' : ''}>隐藏</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        questionsContainer.appendChild(div);
+                        
+                        // 显示/隐藏选项容器
+                        const questionTypeSelect = div.querySelector('.question-type');
+                        const optionsContainer = div.querySelector('.options-container');
+                        if (questionTypeSelect.value === 'text') {
+                            optionsContainer.classList.add('hidden');
+                        }
+                        
+                        // 显示/隐藏显示逻辑设置
+                        const visibilityRuleEnabled = div.querySelector('.visibility-rule-enabled');
+                        const visibilityRuleSetting = div.querySelector('.visibility-rule-setting');
+                        if (visibilityRuleEnabled) {
+                            visibilityRuleEnabled.addEventListener('change', function() {
+                                visibilityRuleSetting.classList.toggle('hidden', !this.checked);
+                            });
+                        }
+                    });
+                    
+                    // 所有题目加载完成后，更新显示逻辑和跳转逻辑中的题目选择
+                    updateVisibilityQuestionSelects();
+                    updateJumpTargetQuestionSelects();
+                }
+                
+                // 切换到创建问卷标签
+                switchDashboardTab('create');
+                
+                // 修改保存按钮的行为
+                const saveButton = document.querySelector('#create-survey-form button[type="submit"]');
+                saveButton.onclick = async function(e) {
+                    e.preventDefault();
+                    await updateSurvey(surveyId);
+                };
+                saveButton.textContent = '更新问卷';
+                
+                // 存储当前编辑的问卷ID
+                currentSurveyId = surveyId;
+                
+            } catch (err) {
+                console.error('编辑问卷失败:', err);
+                showMessage('create-message', '加载问卷失败', 'error');
+            }
+        }
+        
+        // 更新问卷
+        async function updateSurvey(surveyId) {
+            try {
+                const title = document.getElementById('survey-title').value;
+                const description = document.getElementById('survey-description').value;
+                const isAnonymous = document.getElementById('survey-anonymous').checked;
+                
+                // 构建配额设置
+                const quotaEnabled = document.getElementById('quota-enabled').checked;
+                const quotaMax = document.getElementById('quota-max').value;
+                const quota = quotaEnabled ? { isEnabled: true, maxResponses: parseInt(quotaMax) } : null;
+                
+                // 收集题目
+                const questions = [];
+                const questionItems = document.querySelectorAll('.question-item');
+                
+                questionItems.forEach((item, index) => {
+                    const questionId = item.dataset.questionId || `q${index + 1}`;
+                    const text = item.querySelector('.question-text').value;
+                    const type = item.querySelector('.question-type').value;
+                    const isRequired = item.querySelector('.question-required').checked;
+                    
+                    const question = {
+                        id: questionId,
+                        text,
+                        type,
+                        isRequired,
+                        options: [],
+                        visibilityRules: [],
+                        jumpRules: []
+                    };
+                    
+                    // 收集显示逻辑规则
+                    const visibilityRuleEnabled = item.querySelector('.visibility-rule-enabled');
+                    if (visibilityRuleEnabled && visibilityRuleEnabled.checked) {
+                        const visibilityQuestion = item.querySelector('.visibility-question').value;
+                        const visibilityValue = item.querySelector('.visibility-value').value;
+                        const visibilityVisible = item.querySelector('.visibility-visible').value === 'true';
+                        
+                        if (visibilityQuestion && visibilityValue) {
+                            question.visibilityRules.push({
+                                condition: {
+                                    type: 'equals',
+                                    questionId: visibilityQuestion,
+                                    value: visibilityValue
+                                },
+                                isVisible: visibilityVisible
+                            });
+                        }
+                    }
+                    
+                    // 收集跳转规则
+                    const jumpRuleEnabled = item.querySelector('.jump-rule-enabled');
+                    if (jumpRuleEnabled && jumpRuleEnabled.checked) {
+                        const jumpRuleItems = item.querySelectorAll('.jump-rule-item');
+                        jumpRuleItems.forEach(ruleItem => {
+                            const triggerValue = ruleItem.querySelector('.jump-trigger-value').value;
+                            const operator = ruleItem.querySelector('.jump-operator').value;
+                            const targetQuestionId = ruleItem.querySelector('.jump-target-question').value;
+                            
+                            if (triggerValue && targetQuestionId) {
+                                question.jumpRules.push({
+                                    triggerValue: triggerValue,
+                                    operator: operator,
+                                    targetQuestionId: targetQuestionId
+                                });
+                            }
+                        });
+                    }
+                    
+                    // 收集选项
+                    if (type === 'single' || type === 'multiple') {
+                        const optionInputs = item.querySelectorAll('.option-text');
+                        optionInputs.forEach((optionInput, optionIndex) => {
+                            const optionText = optionInput.value;
+                            if (optionText) {
+                                const optionId = `opt${index + 1}-${optionIndex + 1}`;
+                                question.options.push({
+                                    id: optionId,
+                                    text: optionText
+                                });
+                            }
+                        });
+                    }
+                    
+                    questions.push(question);
+                });
+                
+                if (questions.length === 0) {
+                    showMessage('create-message', '至少需要添加一个题目', 'error');
+                    return;
+                }
+                
+                const res = await fetch(`${API_BASE}/surveys/${surveyId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({ title, description, isAnonymous, quota, questions })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    showMessage('create-message', '问卷更新成功！', 'success');
+                    setTimeout(() => {
+                        switchDashboardTab('surveys');
+                        loadSurveys();
+                        // 重置表单
+                        resetCreateForm();
+                    }, 1500);
+                } else {
+                    showMessage('create-message', data.message || '更新失败', 'error');
+                }
+            } catch (err) {
+                console.error('更新问卷失败:', err);
+                showMessage('create-message', '网络错误', 'error');
+            }
+        }
+        
+        // 重置创建表单
+        function resetCreateForm() {
+            document.getElementById('survey-title').value = '';
+            document.getElementById('survey-description').value = '';
+            document.getElementById('survey-anonymous').checked = false;
+            document.getElementById('quota-enabled').checked = false;
+            document.getElementById('quota-max').value = '';
+            document.getElementById('questions-container').innerHTML = '';
+            questionCounter = 0;
+            const saveButton = document.querySelector('#create-survey-form button[type="submit"]');
+            // 移除之前的点击事件处理程序
+            saveButton.onclick = null;
+            // 恢复默认的表单提交行为
+            document.getElementById('create-survey-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await createSurvey();
+            });
+            saveButton.textContent = '创建问卷';
+            currentSurveyId = null;
+        }
+
+        async function verifyToken() {
+            // 简化处理：直接尝试加载问卷列表验证token有效性
+            try {
+                // 尝试获取用户信息（这里简化处理，实际应该有专门的用户信息接口）
+                const res = await fetch(`${API_BASE}/surveys`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                if (res.ok) {
+                    // 从token中解析用户信息
+                    const tokenParts = currentToken.split('.');
+                    const payload = JSON.parse(atob(tokenParts[1]));
+                    currentUser = {
+                        _id: payload._id,
+                        username: payload.username
+                    };
+                    showDashboard();
+                } else {
+                    localStorage.removeItem('token');
+                }
+            } catch (err) {
+                localStorage.removeItem('token');
+            }
+        }
+
+        // ==================== 看板导航 ====================
+        function showDashboard() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('user-info').textContent = `已登录`;
+            document.getElementById('user-info').classList.remove('hidden');
+            document.getElementById('logout-btn').classList.remove('hidden');
+            loadSurveys();
+        }
+
+        function switchDashboardTab(tab) {
+            ['surveys', 'create', 'questions', 'stats'].forEach(t => {
+                document.getElementById(`dash-content-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`dash-tab-${t}`);
+                if (btn) {
+                    btn.classList.remove('border-blue-500', 'text-blue-600');
+                    btn.classList.add('border-transparent', 'text-gray-500');
+                }
+            });
+            
+            document.getElementById(`dash-content-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`dash-tab-${tab}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-gray-500');
+                activeBtn.classList.add('border-blue-500', 'text-blue-600');
+            }
+
+            if (tab === 'stats') {
+                loadStatsSurveySelect();
+            } else if (tab === 'questions') {
+                loadQuestions();
+            }
+        }
+
+        // ==================== 问卷管理 ====================
+        async function loadSurveys() {
+            try {
+                const res = await fetch(`${API_BASE}/surveys`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const surveys = await res.json();
+                
+                const container = document.getElementById('surveys-list');
+                container.innerHTML = '';
+                
+                if (surveys.length === 0) {
+                    document.getElementById('no-surveys').classList.remove('hidden');
+                    return;
+                }
+                document.getElementById('no-surveys').classList.add('hidden');
+                
+                surveys.forEach(survey => {
+                    const card = createSurveyCard(survey);
+                    container.appendChild(card);
+                    
+                    // 根据用户权限显示/隐藏按钮
+                    const isOwner = survey.creatorId?._id === currentUser._id || survey.creatorId === currentUser._id;
+                    
+                    // 显示/隐藏"我创建的"标记
+                    const ownerBadge = document.getElementById(`owner-badge-${survey._id}`);
+                    if (ownerBadge) {
+                        if (isOwner) {
+                            ownerBadge.textContent = '（我创建的）';
+                        } else {
+                            ownerBadge.textContent = '';
+                        }
+                    }
+                    
+                    // 显示/隐藏统计按钮
+                    const statsBtn = document.getElementById(`stats-btn-${survey._id}`);
+                    if (statsBtn) {
+                        if (isOwner) {
+                            statsBtn.style.display = 'block';
+                        } else {
+                            statsBtn.style.display = 'none';
+                        }
+                    }
+                    
+                    // 显示/隐藏编辑按钮
+                    const editBtn = document.getElementById(`edit-btn-${survey._id}`);
+                    if (editBtn) {
+                        if (isOwner) {
+                            editBtn.style.display = 'block';
+                        } else {
+                            editBtn.style.display = 'none';
+                        }
+                    }
+                    
+                    // 显示/隐藏删除按钮
+                    const deleteBtn = document.getElementById(`delete-btn-${survey._id}`);
+                    if (deleteBtn) {
+                        if (isOwner) {
+                            deleteBtn.style.display = 'block';
+                        } else {
+                            deleteBtn.style.display = 'none';
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error('加载问卷失败:', err);
+            }
+        }
+
+        function createSurveyCard(survey) {
+            const div = document.createElement('div');
+            div.className = 'bg-white rounded-lg shadow hover:shadow-md transition-shadow p-6';
+            
+            const quotaBadge = survey.quota?.isEnabled 
+                ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">配额限制: ${survey.quota.maxResponses}人</span>` 
+                : '';
+            
+            const visibilityBadge = survey.questions?.some(q => q.visibilityRules?.length > 0)
+                ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">显示逻辑</span>`
+                : '';
+            
+            const origin = window.location.origin;
+            const surveyLink = `${origin}/survey.html?id=${survey._id}`;
+            const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=128x128&data=${encodeURIComponent(surveyLink)}`;
+            
+            div.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <h4 class="text-lg font-semibold text-gray-900">${survey.title}</h4>
+                    <div class="flex space-x-1">
+                        ${quotaBadge}
+                        ${visibilityBadge}
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600 mb-4 line-clamp-2">${survey.description || '无描述'}</p>
+                <div class="flex items-center justify-between text-xs text-gray-500 mb-4">
+                    <span>${survey.questions?.length || 0} 道题目</span>
+                    <div class="flex items-center space-x-2">
+                        <span>${survey.isAnonymous ? '允许匿名' : '需要登录'}</span>
+                        <span class="text-green-500" id="owner-badge-${survey._id}"></span>
+                        <span>${new Date(survey.createdAt).toLocaleString()}</span>
+                    </div>
+                </div>
+                <div class="mt-4 p-4 bg-gray-50 rounded-md">
+                    <h5 class="text-xs font-medium text-gray-700 mb-2">分享链接</h5>
+                    <div class="flex items-center space-x-2 mb-2">
+                        <input type="text" value="${surveyLink}" 
+                            class="flex-1 text-xs px-3 py-1 border border-gray-300 rounded-md bg-white" readonly>
+                        <button onclick="copyLink('${survey._id}')" class="text-xs px-2 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700">复制</button>
+                        <button onclick="openSurveyLink('${survey._id}')" class="text-xs px-2 py-1 bg-green-600 text-white rounded-md hover:bg-green-700">预览</button>
+                    </div>
+                    <div class="flex justify-center mt-2">
+                        <img src="${qrCodeUrl}" 
+                            alt="问卷二维码" class="w-24 h-24">
+                    </div>
+                </div>
+                <div class="flex space-x-2 mt-4">
+                    <button onclick="openSurveyFill('${survey._id}')" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 text-sm">填写问卷</button>
+                    <button onclick="editSurvey('${survey._id}')" class="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-md hover:bg-yellow-700 text-sm" id="edit-btn-${survey._id}">编辑</button>
+                    <button onclick="viewStats('${survey._id}')" class="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-200 text-sm" id="stats-btn-${survey._id}">查看统计</button>
+                    <button onclick="deleteSurvey('${survey._id}')" class="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 text-sm" id="delete-btn-${survey._id}">删除</button>
+                </div>
+            `;
+            return div;
+        }
+
+        // ==================== 创建问卷 ====================
+        function addQuestion() {
+            questionCounter++;
+            const container = document.getElementById('questions-container');
+            const div = document.createElement('div');
+            div.className = 'border border-gray-200 rounded-md p-4 question-item';
+            div.dataset.questionId = `q${questionCounter}`;
+            div.innerHTML = `
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-sm font-medium text-gray-700">题目 ${questionCounter}</span>
+                    <button type="button" onclick="this.closest('.question-item').remove()" class="text-red-500 hover:text-red-700 text-sm">删除</button>
+                </div>
+                <div class="space-y-3">
+                    <input type="text" class="question-text w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="题目内容" required>
+                    <select class="question-type w-full px-3 py-2 border border-gray-300 rounded-md">
+                        <option value="single">单选题</option>
+                        <option value="multiple">多选题</option>
+                        <option value="text">填空题</option>
+                    </select>
+                    <div class="options-container space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <input type="text" class="option-text flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="选项 1">
+                            <button type="button" onclick="addOption(this)" class="text-blue-600 hover:text-blue-800 text-sm">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4 text-sm">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="question-required mr-1"> 必填
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="option-quota-enabled mr-1"> 选项配额
+                        </label>
+                    </div>
+                    <div class="option-quota-setting hidden">
+                        <input type="number" class="option-quota-max w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="最大选择次数" min="1">
+                    </div>
+                    <div class="jump-rules mt-3 pt-3 border-t border-gray-100">
+                        <label class="flex items-center text-sm mb-2">
+                            <input type="checkbox" class="jump-rule-enabled mr-1"> 启用跳转规则
+                        </label>
+                        <div class="jump-rule-setting hidden space-y-3">
+                            <div class="jump-rule-item">
+                                <input type="text" class="jump-trigger-value w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2" placeholder="触发值（选项文本）">
+                                <select class="jump-operator w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2">
+                                    <option value="equals">等于</option>
+                                    <option value="contains">包含</option>
+                                    <option value="greater">大于</option>
+                                    <option value="less">小于</option>
+                                </select>
+                                <select class="jump-target-question w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                    <option value="">选择目标题目</option>
+                                </select>
+                                <button type="button" onclick="removeJumpRule(this)" class="mt-1 text-xs text-red-600 hover:text-red-800">删除规则</button>
+                            </div>
+                            <button type="button" onclick="addJumpRule(this)" class="text-xs text-blue-600 hover:text-blue-800">添加跳转规则</button>
+                        </div>
+                    </div>
+                    <div class="visibility-rules mt-3 pt-3 border-t border-gray-100">
+                        <label class="flex items-center text-sm mb-2">
+                            <input type="checkbox" class="visibility-rule-enabled mr-1"> 启用显示逻辑
+                        </label>
+                        <div class="visibility-rule-setting hidden space-y-2">
+                            <select class="visibility-question w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                <option value="">选择依赖题目</option>
+                            </select>
+                            <input type="text" class="visibility-value w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="选项值">
+                            <select class="visibility-visible w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                                <option value="true">显示</option>
+                                <option value="false">隐藏</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            updateVisibilityQuestionSelects();
+            updateJumpTargetQuestionSelects();
+        }
+        
+        function addJumpRule(btn) {
+            const container = btn.closest('.jump-rule-setting');
+            const ruleItem = document.createElement('div');
+            ruleItem.className = 'jump-rule-item mt-2 p-2 border border-gray-100 rounded-md';
+            ruleItem.innerHTML = `
+                <input type="text" class="jump-trigger-value w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2" placeholder="触发值（选项文本）">
+                <select class="jump-operator w-full px-3 py-2 border border-gray-300 rounded-md text-sm mb-2">
+                    <option value="equals">等于</option>
+                    <option value="contains">包含</option>
+                    <option value="greater">大于</option>
+                    <option value="less">小于</option>
+                </select>
+                <select class="jump-target-question w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    <option value="">选择目标题目</option>
+                </select>
+                <button type="button" onclick="removeJumpRule(this)" class="mt-1 text-xs text-red-600 hover:text-red-800">删除规则</button>
+            `;
+            container.insertBefore(ruleItem, btn);
+            updateJumpTargetQuestionSelects();
+        }
+        
+        function removeJumpRule(btn) {
+            btn.closest('.jump-rule-item').remove();
+        }
+        
+        function updateJumpTargetQuestionSelects() {
+            const questions = document.querySelectorAll('.question-item');
+            const questionIds = Array.from(questions).map((q, idx) => ({
+                id: q.dataset.questionId,
+                text: q.querySelector('.question-text')?.value || `题目 ${idx + 1}`
+            }));
+            
+            document.querySelectorAll('.jump-target-question').forEach(select => {
+                const currentVal = select.value;
+                select.innerHTML = '<option value="">选择目标题目</option>';
+                questionIds.forEach(q => {
+                    const option = document.createElement('option');
+                    option.value = q.id;
+                    option.textContent = q.text;
+                    select.appendChild(option);
+                });
+                select.value = currentVal;
+            });
+        }
+
+        function addOption(btn) {
+            const container = btn.closest('.options-container');
+            const div = document.createElement('div');
+            div.className = 'flex items-center space-x-2';
+            div.innerHTML = `
+                <input type="text" class="option-text flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="选项 ${container.children.length + 1}">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-700 text-sm">-</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function updateVisibilityQuestionSelects() {
+            const questions = document.querySelectorAll('.question-item');
+            const questionIds = Array.from(questions).map((q, idx) => ({
+                id: q.dataset.questionId,
+                text: q.querySelector('.question-text')?.value || `题目 ${idx + 1}`
+            }));
+            
+            document.querySelectorAll('.visibility-question').forEach(select => {
+                const currentVal = select.value;
+                select.innerHTML = '<option value="">选择依赖题目</option>';
+                questionIds.forEach(q => {
+                    const option = document.createElement('option');
+                    option.value = q.id;
+                    option.textContent = q.text;
+                    select.appendChild(option);
+                });
+                select.value = currentVal;
+            });
+        }
+
+        // 监听显示逻辑复选框和题目类型变化
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('visibility-rule-enabled')) {
+                e.target.closest('.visibility-rules').querySelector('.visibility-rule-setting').classList.toggle('hidden', !e.target.checked);
+            }
+            if (e.target.classList.contains('jump-rule-enabled')) {
+                e.target.closest('.jump-rules').querySelector('.jump-rule-setting').classList.toggle('hidden', !e.target.checked);
+            }
+            if (e.target.classList.contains('option-quota-enabled')) {
+                e.target.closest('.question-item').querySelector('.option-quota-setting').classList.toggle('hidden', !e.target.checked);
+            }
+            if (e.target.classList.contains('question-type')) {
+                const questionItem = e.target.closest('.question-item');
+                const optionsContainer = questionItem.querySelector('.options-container');
+                const optionQuotaSetting = questionItem.querySelector('.option-quota-setting');
+                const optionQuotaEnabled = questionItem.querySelector('.option-quota-enabled');
+                
+                if (e.target.value === 'text') {
+                    // 填空题隐藏选项容器
+                    optionsContainer.classList.add('hidden');
+                    optionQuotaSetting.classList.add('hidden');
+                    optionQuotaEnabled.checked = false;
+                } else {
+                    // 选择题显示选项容器
+                    optionsContainer.classList.remove('hidden');
+                }
+            }
+        });
+
+        async function createSurvey() {
+            const title = document.getElementById('survey-title').value;
+            const description = document.getElementById('survey-description').value;
+            const isAnonymous = document.getElementById('survey-anonymous').checked;
+            
+            const quotaEnabled = document.getElementById('quota-enabled').checked;
+            const quota = quotaEnabled ? {
+                maxResponses: parseInt(document.getElementById('quota-max').value),
+                isEnabled: true
+            } : undefined;
+            
+            const questions = [];
+            document.querySelectorAll('.question-item').forEach((item, idx) => {
+                const questionRefId = item.dataset.questionId;
+                const isExisting = item.dataset.isExisting === 'true';
+                
+                // 如果是从题库引入的题目
+                if (isExisting && questionRefId) {
+                    questions.push({
+                        questionId: questionRefId,
+                        order: idx,
+                        jumpRules: [],
+                        visibilityRules: []
+                    });
+                } else {
+                    // 如果是手动创建的新题目，先创建题目到题库
+                    const question = {
+                        text: item.querySelector('.question-text').value,
+                        type: item.querySelector('.question-type').value,
+                        isRequired: item.querySelector('.question-required').checked,
+                        options: [],
+                        visibilityRules: [],
+                        jumpRules: []
+                    };
+                    
+                    // 收集选项
+                    item.querySelectorAll('.option-text').forEach((opt, optIdx) => {
+                        if (opt.value) {
+                            question.options.push({
+                                id: `opt${idx + 1}_${optIdx + 1}`,
+                                text: opt.value
+                            });
+                        }
+                    });
+                    
+                    questions.push({
+                        questionData: question,
+                        order: idx
+                    });
+                }
+            });
+            
+            try {
+                const res = await fetch(`${API_BASE}/surveys`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({ title, description, isAnonymous, quota, questions })
+                });
+                
+                if (res.ok) {
+                    alert('问卷创建成功！');
+                    document.getElementById('create-survey-form').reset();
+                    document.getElementById('questions-container').innerHTML = '';
+                    switchDashboardTab('surveys');
+                    loadSurveys();
+                } else {
+                    const data = await res.json();
+                    alert(data.message || '创建失败');
+                }
+            } catch (err) {
+                alert('网络错误');
+            }
+        }
+
+        // ==================== 问卷填写 ====================
+        async function openSurveyFill(surveyId) {
+            try {
+                const res = await fetch(`${API_BASE}/surveys/${surveyId}`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                currentSurvey = await res.json();
+                
+                document.getElementById('fill-survey-title').textContent = currentSurvey.title;
+                document.getElementById('fill-survey-desc').textContent = currentSurvey.description || '';
+                
+                // 检查配额
+                if (currentSurvey.quota?.isEnabled) {
+                    // 这里简化处理，实际应该在提交时检查
+                }
+                
+                // 初始化当前题目为第一题
+                if (currentSurvey.questions.length > 0) {
+                    currentQuestionId = currentSurvey.questions[0].id;
+                    pathStack = [currentQuestionId];
+                    renderCurrentQuestion();
+                }
+                
+                document.getElementById('dashboard-section').classList.add('hidden');
+                document.getElementById('survey-fill-section').classList.remove('hidden');
+                
+                currentAnswers = {};
+                previousAnswers = [];
+            } catch (err) {
+                alert('加载问卷失败');
+            }
+        }
+
+        // 删除问卷
+        async function deleteSurvey(surveyId) {
+            if (!confirm('确定要删除这个问卷吗？此操作不可恢复。')) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_BASE}/surveys/${surveyId}`, {
+                    method: 'DELETE',
+                    headers: { 
+                        'Authorization': `Bearer ${currentToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (res.ok) {
+                    alert('问卷删除成功');
+                    loadSurveys(); // 重新加载问卷列表
+                } else {
+                    const data = await res.json();
+                    alert('删除失败: ' + (data.message || '未知错误'));
+                }
+            } catch (err) {
+                console.error('删除问卷失败:', err);
+                alert('网络错误');
+            }
+        }
+
+        // 复制链接
+        function copyLink(surveyId) {
+            const link = window.location.origin + '/survey.html?id=' + surveyId;
+            navigator.clipboard.writeText(link).then(() => {
+                // 显示复制成功提示
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+                notification.textContent = '复制成功！';
+                document.body.appendChild(notification);
+                
+                // 3秒后移除提示
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }).catch(err => {
+                console.error('复制失败:', err);
+                alert('复制失败，请手动复制');
+            });
+        }
+
+        // 打开问卷链接
+        function openSurveyLink(surveyId) {
+            const link = window.location.origin + '/survey.html?id=' + surveyId;
+            window.open(link, '_blank');
+        }
+
+        function closeSurveyFill() {
+            document.getElementById('survey-fill-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('submit-success').classList.add('hidden');
+            document.getElementById('survey-fill-form').classList.remove('hidden');
+            document.getElementById('quota-warning').classList.add('hidden');
+        }
+
+        function renderCurrentQuestion() {
+            const container = document.getElementById('fill-questions-container');
+            container.innerHTML = '';
+            
+            const currentQuestion = currentSurvey.questions.find(q => q.id === currentQuestionId);
+            if (!currentQuestion) return;
+            
+            const questionIndex = currentSurvey.questions.findIndex(q => q.id === currentQuestionId) + 1;
+            
+            const div = document.createElement('div');
+            div.className = 'question-card visible-question';
+            div.dataset.questionId = currentQuestion.id;
+            div.id = `fill-q-${currentQuestion.id}`;
+            
+            let inputHtml = '';
+            if (currentQuestion.type === 'single') {
+                inputHtml = currentQuestion.options.map(opt => `
+                    <label class="flex items-center space-x-3 p-3 border rounded-md hover:bg-gray-50 cursor-pointer">
+                        <input type="radio" name="${currentQuestion.id}" value="${opt.id}" 
+                            class="h-4 w-4 text-blue-600 focus:ring-blue-500" ${currentAnswers[currentQuestion.id] === opt.id ? 'checked' : ''}>
+                        <span>${opt.text}</span>
+                        ${opt.optionQuota?.isEnabled ? `<span class="text-xs text-purple-600">(限额${opt.optionQuota.maxSelections})</span>` : ''}
+                    </label>
+                `).join('');
+            } else if (currentQuestion.type === 'multiple') {
+                inputHtml = currentQuestion.options.map(opt => `
+                    <label class="flex items-center space-x-3 p-3 border rounded-md hover:bg-gray-50 cursor-pointer">
+                        <input type="checkbox" name="${currentQuestion.id}" value="${opt.id}"
+                            class="h-4 w-4 text-blue-600 focus:ring-blue-500 rounded" ${Array.isArray(currentAnswers[currentQuestion.id]) && currentAnswers[currentQuestion.id].includes(opt.id) ? 'checked' : ''}>
+                        <span>${opt.text}</span>
+                    </label>
+                `).join('');
+            } else if (currentQuestion.type === 'text') {
+                inputHtml = `<textarea id="input-${currentQuestion.id}" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" rows="3" 
+                    placeholder="请输入您的回答..."
+                    ${currentQuestion.isRequired ? 'required' : ''}>${currentAnswers[currentQuestion.id] || ''}</textarea>`;
+            } else if (currentQuestion.type === 'number') {
+                inputHtml = `<input type="number" id="input-${currentQuestion.id}" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入数字..."
+                    value="${currentAnswers[currentQuestion.id] || ''}"
+                    ${currentQuestion.isRequired ? 'required' : ''}>`;
+            }
+            
+            div.innerHTML = `
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    ${questionIndex}. ${currentQuestion.text}
+                    ${currentQuestion.isRequired ? '<span class="text-red-500">*</span>' : ''}
+                </label>
+                <div class="space-y-2">${inputHtml}</div>
+                <div id="error-message-${currentQuestion.id}" class="mt-2 text-sm text-red-600 hidden"></div>
+            `;
+            
+            container.appendChild(div);
+            
+            // 渲染操作按钮
+            renderActionButtons();
+        }
+        
+        function renderActionButtons() {
+            const container = document.getElementById('fill-actions');
+            container.innerHTML = '';
+            
+            // 上一步按钮
+            if (pathStack.length > 1) {
+                const prevButton = document.createElement('button');
+                prevButton.type = 'button';
+                prevButton.className = 'px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700';
+                prevButton.textContent = '上一步';
+                prevButton.onclick = goToPreviousQuestion;
+                container.appendChild(prevButton);
+            }
+            
+            // 下一题或提交按钮
+            const isLastQuestion = isCurrentQuestionLast();
+            const nextButton = document.createElement('button');
+            nextButton.type = 'button';
+            nextButton.className = 'px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700';
+            nextButton.textContent = isLastQuestion ? '提交' : '下一题';
+            nextButton.onclick = isLastQuestion ? submitSurveyAnswer : goToNextQuestion;
+            container.appendChild(nextButton);
+        }
+
+        function isCurrentQuestionLast() {
+            // 检查是否是最后一题
+            const currentIndex = currentSurvey.questions.findIndex(q => q.id === currentQuestionId);
+            
+            // 检查当前题目之后是否还有可见的题目
+            for (let i = currentIndex + 1; i < currentSurvey.questions.length; i++) {
+                if (isQuestionVisible(currentSurvey.questions[i])) {
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+
+        // 收集当前题目的答案
+        function collectCurrentAnswer() {
+            const currentQuestion = currentSurvey.questions.find(q => q.id === currentQuestionId);
+            if (!currentQuestion) return null;
+            
+            let value = null;
+            
+            if (currentQuestion.type === 'single') {
+                const selected = document.querySelector(`input[name="${currentQuestion.id}"]:checked`);
+                if (selected) {
+                    // 对于单选和多选题，返回选项的文本而不是ID，以匹配visibilityRules中的条件值
+                    const option = currentQuestion.options.find(opt => opt.id === selected.value);
+                    value = option ? option.text : selected.value;
+                }
+            } else if (currentQuestion.type === 'multiple') {
+                const checkboxes = document.querySelectorAll(`input[name="${currentQuestion.id}"]:checked`);
+                value = Array.from(checkboxes).map(cb => {
+                    const option = currentQuestion.options.find(opt => opt.id === cb.value);
+                    return option ? option.text : cb.value;
+                });
+            } else if (currentQuestion.type === 'text') {
+                const textarea = document.getElementById(`input-${currentQuestion.id}`);
+                if (textarea) value = textarea.value;
+            } else if (currentQuestion.type === 'number') {
+                const input = document.getElementById(`input-${currentQuestion.id}`);
+                if (input) value = input.value;
+            }
+            
+            if (value !== null && (value !== '' || (Array.isArray(value) && value.length > 0))) {
+                currentAnswers[currentQuestion.id] = value;
+            } else {
+                delete currentAnswers[currentQuestion.id];
+            }
+            
+            return value;
+        }
+
+        // 验证当前题目
+        function validateCurrentQuestion() {
+            const currentQuestion = currentSurvey.questions.find(q => q.id === currentQuestionId);
+            if (!currentQuestion) return true;
+            
+            const value = collectCurrentAnswer();
+            
+            // 验证必填项
+            if (currentQuestion.isRequired && (!value || (Array.isArray(value) && value.length === 0))) {
+                const errorElement = document.getElementById(`error-message-${currentQuestion.id}`);
+                if (errorElement) {
+                    errorElement.textContent = '该题目为必填项，请填写';
+                    errorElement.classList.remove('hidden');
+                }
+                return false;
+            }
+            
+            // 清除错误信息
+            const errorElement = document.getElementById(`error-message-${currentQuestion.id}`);
+            if (errorElement) {
+                errorElement.classList.add('hidden');
+            }
+            
+            return true;
+        }
+
+        // 跳转到下一题
+        function goToNextQuestion() {
+            // 验证当前题目
+            if (!validateCurrentQuestion()) {
+                return;
+            }
+            
+            // 收集当前题目的答案
+            const currentAnswer = collectCurrentAnswer();
+            
+            // 查找跳转规则
+            const currentQuestion = currentSurvey.questions.find(q => q.id === currentQuestionId);
+            let nextQuestionId = null;
+            
+            // 优先使用jumpRules
+            if (currentQuestion && currentQuestion.jumpRules && currentQuestion.jumpRules.length > 0) {
+                for (const rule of currentQuestion.jumpRules) {
+                    if (matchJumpRule(currentAnswer, rule)) {
+                        nextQuestionId = rule.targetQuestionId;
+                        break;
+                    }
+                }
+            }
+            
+            // 如果没有跳转规则，使用visibilityRules查找下一个可见的题目
+            if (!nextQuestionId) {
+                const currentIndex = currentSurvey.questions.findIndex(q => q.id === currentQuestionId);
+                for (let i = currentIndex + 1; i < currentSurvey.questions.length; i++) {
+                    const nextQuestion = currentSurvey.questions[i];
+                    if (isQuestionVisible(nextQuestion)) {
+                        nextQuestionId = nextQuestion.id;
+                        break;
+                    }
+                }
+            }
+            
+            // 更新当前题目和路径
+            if (nextQuestionId) {
+                currentQuestionId = nextQuestionId;
+                pathStack.push(currentQuestionId);
+                renderCurrentQuestion();
+            }
+        }
+
+        // 检查题目是否可见
+        function isQuestionVisible(question) {
+            // 如果没有visibilityRules，题目默认可见
+            if (!question.visibilityRules || question.visibilityRules.length === 0) {
+                return true;
+            }
+            
+            // 检查visibilityRules
+            for (const rule of question.visibilityRules) {
+                const conditionQuestionId = rule.condition.questionId;
+                const conditionValue = rule.condition.value;
+                const answerValue = currentAnswers[conditionQuestionId];
+                
+                if (answerValue === undefined) {
+                    return false;
+                }
+                
+                let conditionMet = false;
+                switch (rule.condition.type) {
+                    case 'equals':
+                        conditionMet = answerValue === conditionValue;
+                        break;
+                    case 'greaterThan':
+                        conditionMet = Number(answerValue) > Number(conditionValue);
+                        break;
+                    case 'lessThan':
+                        conditionMet = Number(answerValue) < Number(conditionValue);
+                        break;
+                    case 'contains':
+                        conditionMet = Array.isArray(answerValue) && answerValue.includes(conditionValue);
+                        break;
+                    default:
+                        break;
+                }
+                
+                if (conditionMet) {
+                    return rule.isVisible;
+                }
+            }
+            
+            // 默认不可见
+            return false;
+        }
+
+        // 跳转到上一题
+        function goToPreviousQuestion() {
+            if (pathStack.length > 1) {
+                // 移除当前题目
+                pathStack.pop();
+                // 设置当前题目为路径中的最后一题
+                currentQuestionId = pathStack[pathStack.length - 1];
+                // 清空当前题目之后的所有答案
+                cleanupPathAnswers();
+                renderCurrentQuestion();
+            }
+        }
+
+        // 匹配跳转规则
+        function matchJumpRule(value, rule) {
+            if (!value) return false;
+            
+            switch (rule.operator) {
+                case 'equals':
+                    return value === rule.triggerValue;
+                case 'greaterThan':
+                    return Number(value) > Number(rule.triggerValue);
+                case 'lessThan':
+                    return Number(value) < Number(rule.triggerValue);
+                case 'contains':
+                    return Array.isArray(value) && value.includes(rule.triggerValue);
+                default:
+                    return false;
+            }
+        }
+
+        // 清空路径中的答案
+        function cleanupPathAnswers() {
+            // 获取当前路径之后的所有题目ID
+            const currentIndex = pathStack.length - 1;
+            const remainingQuestions = currentSurvey.questions.filter(q => {
+                const qIndex = pathStack.indexOf(q.id);
+                return qIndex > currentIndex;
+            });
+            
+            // 清空这些题目的答案
+            remainingQuestions.forEach(q => {
+                delete currentAnswers[q.id];
+            });
+        }
+
+        async function submitSurveyAnswer() {
+            // 检查用户是否登录
+            if (!currentToken) {
+                alert('请先登录后再提交问卷');
+                return;
+            }
+            
+            // 验证当前题目
+            if (!validateCurrentQuestion()) {
+                return;
+            }
+            
+            // 收集当前题目的答案
+            collectCurrentAnswer();
+            
+            try {
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${currentToken}`
+                };
+                
+                // 转换答案格式，对于单选和多选题，使用选项的ID而不是文本
+                const formattedAnswers = Object.entries(currentAnswers).map(([questionId, value]) => {
+                    const question = currentSurvey.questions.find(q => q.id === questionId);
+                    if (question && (question.type === 'single' || question.type === 'multiple')) {
+                        // 对于单选和多选题，将文本转换回ID
+                        if (Array.isArray(value)) {
+                            // 多选题
+                            const optionIds = value.map(text => {
+                                const option = question.options.find(opt => opt.text === text);
+                                return option ? option.id : text;
+                            });
+                            return { questionId, value: optionIds };
+                        } else {
+                            // 单选题
+                            const option = question.options.find(opt => opt.text === value);
+                            return { questionId, value: option ? option.id : value };
+                        }
+                    }
+                    return { questionId, value };
+                });
+                
+                const res = await fetch(`${API_BASE}/responses`, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({
+                        surveyId: currentSurvey._id,
+                        answers: formattedAnswers,
+                        respondentId: currentUser._id
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    // 问卷完成
+                    document.getElementById('survey-fill-form').classList.add('hidden');
+                    document.getElementById('submit-success').classList.remove('hidden');
+                } else {
+                    console.error('提交失败:', data);
+                    if (data.message?.includes('上限')) {
+                        document.getElementById('quota-warning').classList.remove('hidden');
+                    } else {
+                        alert(data.message || data.error?.message || '提交失败');
+                    }
+                }
+            } catch (err) {
+                console.error('请求错误:', err);
+                alert('网络错误: ' + err.message);
+            }
+        }
+
+        // ==================== 统计分析 ====================
+        async function loadStatsSurveySelect() {
+            try {
+                const res = await fetch(`${API_BASE}/surveys`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const surveys = await res.json();
+                
+                const select = document.getElementById('stats-survey-select');
+                select.innerHTML = '<option value="">请选择问卷</option>';
+                surveys.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s._id;
+                    option.textContent = s.title;
+                    select.appendChild(option);
+                });
+            } catch (err) {
+                console.error('加载问卷列表失败:', err);
+            }
+        }
+
+        function viewStats(surveyId) {
+            switchDashboardTab('stats');
+            document.getElementById('stats-survey-select').value = surveyId;
+            loadStats();
+        }
+
+        async function loadStats() {
+            const surveyId = document.getElementById('stats-survey-select').value;
+            if (!surveyId) return;
+            
+            document.getElementById('stats-container').classList.remove('hidden');
+            
+            try {
+                // 先获取问卷详情，获取题目列表
+                const surveyRes = await fetch(`${API_BASE}/surveys/${surveyId}`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const surveyData = await surveyRes.json();
+                
+                // 加载基础统计
+                const statsRes = await fetch(`${API_BASE}/surveys/${surveyId}/stats`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const statsData = await statsRes.json();
+                
+                renderSurveyOverview(statsData.survey);
+                renderBasicStats(statsData.stats);
+                
+                // 更新交叉统计下拉框 - 从问卷详情中获取题目
+                const q1Select = document.getElementById('cross-q1');
+                const q2Select = document.getElementById('cross-q2');
+                q1Select.innerHTML = '<option value="">选择题目</option>';
+                q2Select.innerHTML = '<option value="">选择题目</option>';
+                
+                // 从问卷详情中提取题目信息（更可靠）
+                if (surveyData.questions && surveyData.questions.length > 0) {
+                    surveyData.questions.forEach((q, index) => {
+                        const questionId = `q${index + 1}`;
+                        const questionText = q.text || q.questionId?.text || '未命名题目';
+                        
+                        const opt1 = document.createElement('option');
+                        opt1.value = questionId;
+                        opt1.textContent = questionText;
+                        q1Select.appendChild(opt1);
+                        
+                        const opt2 = document.createElement('option');
+                        opt2.value = questionId;
+                        opt2.textContent = questionText;
+                        q2Select.appendChild(opt2);
+                    });
+                }
+            } catch (err) {
+                console.error('加载统计失败:', err);
+            }
+        }
+
+        function renderSurveyOverview(survey) {
+            // 创建全景视图容器
+            const statsContainer = document.getElementById('stats-container');
+            
+            // 先移除已存在的概览容器
+            const existingOverview = statsContainer.querySelector('.survey-overview');
+            if (existingOverview) {
+                existingOverview.remove();
+            }
+            
+            const overviewContainer = document.createElement('div');
+            overviewContainer.className = 'bg-white rounded-lg shadow p-6 mb-6 survey-overview';
+            overviewContainer.innerHTML = `
+                <h4 class="text-lg font-semibold text-gray-900 mb-4">📋 问卷概览</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <div class="text-sm text-gray-500">问卷标题</div>
+                        <div class="text-lg font-medium text-gray-900">${survey.title}</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <div class="text-sm text-gray-500">总回答数</div>
+                        <div class="text-lg font-medium text-gray-900">${survey.totalResponses}</div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <div class="text-sm text-gray-500">创建时间</div>
+                        <div class="text-lg font-medium text-gray-900">${new Date(survey.createdAt).toLocaleString()}</div>
+                    </div>
+                </div>
+                ${survey.description ? `
+                <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+                    <div class="text-sm text-gray-500">问卷描述</div>
+                    <div class="text-gray-700">${survey.description}</div>
+                </div>
+                ` : ''}
+            `;
+            
+            // 插入到基础统计之前
+            const basicStatsDiv = document.getElementById('basic-stats').parentElement;
+            statsContainer.insertBefore(overviewContainer, basicStatsDiv);
+        }
+
+        function renderBasicStats(stats) {
+            const container = document.getElementById('basic-stats');
+            container.innerHTML = '';
+            
+            stats.forEach(stat => {
+                const div = document.createElement('div');
+                div.className = 'border-b border-gray-100 pb-4 last:border-0';
+                
+                let statsHtml = '';
+                if (stat.questionType === 'single' || stat.questionType === 'multiple') {
+                    const options = Object.entries(stat.stats);
+                    const total = options.reduce((sum, [, data]) => sum + data.count, 0);
+                    
+                    statsHtml = options.map(([optId, data]) => `
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-sm text-gray-600">${data.text}</span>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-32 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-blue-600 h-2 rounded-full" style="width: ${total > 0 ? (data.count / total * 100) : 0}%"></div>
+                                </div>
+                                <span class="text-sm text-gray-500 w-20 text-right">${data.count} (${data.percentage})</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else if (stat.questionType === 'number') {
+                    statsHtml = `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                            <div class="bg-yellow-50 p-3 rounded-lg">
+                                <div class="text-sm text-gray-500">平均值</div>
+                                <div class="text-lg font-medium text-gray-900">${stat.stats.average || 0}</div>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <div class="text-sm text-gray-500">回答数</div>
+                                <div class="text-lg font-medium text-gray-900">${stat.stats.count || 0}</div>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <div class="text-sm text-gray-500">最小值</div>
+                                <div class="text-lg font-medium text-gray-900">${stat.stats.min || 0}</div>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <div class="text-sm text-gray-500">最大值</div>
+                                <div class="text-lg font-medium text-gray-900">${stat.stats.max || 0}</div>
+                            </div>
+                        </div>
+                    `;
+                } else if (stat.questionType === 'text') {
+                    if (stat.stats.length > 0) {
+                        statsHtml = `
+                            <div class="mt-2">
+                                <div class="text-sm text-gray-600 mb-2">回答列表 (${stat.stats.length}个)</div>
+                                <div class="max-h-60 overflow-y-auto border rounded-md p-3">
+                                    <ul class="space-y-2">
+                                        ${stat.stats.map(answer => `
+                                            <li class="text-sm text-gray-700">${answer}</li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        statsHtml = `
+                            <div class="text-sm text-gray-600 mt-2">暂无回答</div>
+                        `;
+                    }
+                }
+                
+                div.innerHTML = `
+                    <h5 class="font-medium text-gray-900">${stat.questionText}</h5>
+                    <div>${statsHtml}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function loadCrossStats() {
+            const surveyId = document.getElementById('stats-survey-select').value;
+            const q1Id = document.getElementById('cross-q1').value;
+            const q2Id = document.getElementById('cross-q2').value;
+            
+            if (!surveyId || !q1Id || !q2Id) {
+                alert('请选择两个题目');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_BASE}/responses/${surveyId}/cross-stats?question1Id=${q1Id}&question2Id=${q2Id}`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const data = await res.json();
+                
+                renderCrossStats(data);
+            } catch (err) {
+                console.error('加载交叉统计失败:', err);
+            }
+        }
+
+        function renderCrossStats(data) {
+            const container = document.getElementById('cross-stats-result');
+            
+            if (!data.hasData) {
+                container.innerHTML = `<div class="text-center py-8 text-gray-500">${data.message || '暂无数据'}</div>`;
+                return;
+            }
+            
+            // 获取所有选项
+            const q1Options = data.survey.questions.find(q => q.id === data.question1.id)?.options || [];
+            const q2Options = data.survey.questions.find(q => q.id === data.question2.id)?.options || [];
+            
+            // 获取所有可能的列键（包括null和多选题答案）
+            const allColumnKeys = new Set();
+            Object.values(data.crossStats).forEach(rowData => {
+                Object.keys(rowData).forEach(key => allColumnKeys.add(key));
+            });
+            
+            // 构建表格
+            let tableHtml = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${data.question1.text} \\ ${data.question2.text}</th>
+            `;
+            
+            // 添加列头
+            allColumnKeys.forEach(key => {
+                let displayKey = key;
+                if (key === 'null') {
+                    displayKey = '未回答';
+                } else {
+                    // 尝试匹配选项文本
+                    const matchedOption = q2Options.find(opt => opt.value === key);
+                    if (matchedOption) {
+                        displayKey = matchedOption.text;
+                    }
+                }
+                tableHtml += `<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${displayKey}</th>`;
+            });
+            
+            tableHtml += `
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">总计</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+            `;
+            
+            // 获取所有可能的行键（包括null和多选题答案）
+            const allRowKeys = Object.keys(data.crossStats);
+            
+            // 处理每个行键
+            allRowKeys.forEach(key => {
+                const rowData = data.crossStats[key];
+                let rowTotal = 0;
+                
+                // 显示键名（处理null和多选题答案）
+                let displayKey = key;
+                if (key === 'null') {
+                    displayKey = '未回答';
+                } else {
+                    // 处理多选题答案
+                    if (key.includes(',')) {
+                        const optionTexts = key.split(',').map(optValue => {
+                            const matchedOption = q1Options.find(opt => opt.value === optValue);
+                            return matchedOption ? matchedOption.text : optValue;
+                        });
+                        displayKey = optionTexts.join(' + ');
+                    } else {
+                        // 尝试匹配选项文本
+                        const matchedOption = q1Options.find(opt => opt.value === key);
+                        if (matchedOption) {
+                            displayKey = matchedOption.text;
+                        }
+                    }
+                }
+                
+                tableHtml += `<tr><td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayKey}</td>`;
+                
+                // 处理每个列
+                allColumnKeys.forEach(colKey => {
+                    const count = rowData[colKey] || 0;
+                    rowTotal += count;
+                    tableHtml += `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${count}</td>`;
+                });
+                
+                tableHtml += `<td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">${rowTotal}</td></tr>`;
+            });
+            
+            tableHtml += '</tbody></table>';
+            
+            container.innerHTML = `
+                <div class="mb-4 text-sm text-gray-600">
+                    总回答数: ${data.totalResponses}
+                </div>
+                ${tableHtml}
+            `;
+        }
+
+        // ==================== 工具函数 ====================
+        function showMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.className = `mt-4 text-sm text-center ${type === 'success' ? 'text-green-600' : 'text-red-600'}`;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 3000);
+        }
+
+        // ==================== 题目中心相关功能 ====================
+        
+        // 加载题目列表
+        async function loadQuestions() {
+            try {
+                const search = document.getElementById('question-search').value;
+                const type = document.getElementById('question-type-filter').value;
+                
+                let url = `${API_BASE}/questions/bank?page=1&limit=50`;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+                if (type) url += `&type=${type}`;
+                
+                const res = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!res.ok) throw new Error('加载题目失败');
+                
+                const data = await res.json();
+                renderQuestions(data.questions);
+            } catch (err) {
+                console.error('加载题目失败:', err);
+            }
+        }
+
+        // 渲染题目卡片
+        function renderQuestions(questions) {
+            const grid = document.getElementById('questions-grid');
+            const noQuestions = document.getElementById('no-questions');
+            
+            if (questions.length === 0) {
+                grid.innerHTML = '';
+                noQuestions.classList.remove('hidden');
+                return;
+            }
+            
+            noQuestions.classList.add('hidden');
+            
+            grid.innerHTML = questions.map(q => {
+                const typeLabels = {
+                    single: '🔘 单选',
+                    multiple: '☑️ 多选',
+                    text: '📝 文本',
+                    number: '🔢 数字'
+                };
+                
+                const creatorName = q.creatorId?.username || '未知';
+                const isCurrentUser = q.creatorId?._id === currentUser._id;
+                
+                return `
+                    <div class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition-shadow">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded">${typeLabels[q.type] || q.type}</span>
+                            ${q.isShared ? '<span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded">🌐 共享</span>' : ''}
+                        </div>
+                        <h4 class="text-sm font-medium text-gray-900 mb-2 line-clamp-2">${q.text}</h4>
+                        ${q.options && q.options.length > 0 ? `
+                            <div class="text-xs text-gray-500 mb-3">
+                                选项：${q.options.map(o => o.text).slice(0, 3).join(', ')}${q.options.length > 3 ? '...' : ''}
+                            </div>
+                        ` : ''}
+                        <div class="flex justify-between items-center text-xs text-gray-500 mb-3">
+                            <span>创建者：${isCurrentUser ? '我' : creatorName}</span>
+                            <span>版本：v${q.version || 1}</span>
+                        </div>
+                        <div class="flex space-x-2">
+                            ${isCurrentUser ? `
+                                <button onclick="editQuestion('${q._id}')" class="flex-1 text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded hover:bg-blue-100">编辑</button>
+                                <button onclick="toggleQuestionShare('${q._id}', ${!q.isShared})" class="flex-1 text-xs ${q.isShared ? 'bg-green-50 text-green-600 hover:bg-green-100' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'} px-2 py-1 rounded">${q.isShared ? '取消共享' : '共享'}</button>
+                                <button onclick="deleteQuestion('${q._id}')" class="flex-1 text-xs bg-red-50 text-red-600 px-2 py-1 rounded hover:bg-red-100">删除</button>
+                                <button onclick="viewVersionHistory('${q._id}')" class="flex-1 text-xs bg-purple-50 text-purple-600 px-2 py-1 rounded hover:bg-purple-100">📜 历史</button>
+                            ` : `
+                                <button onclick="importQuestion('${q._id}')" class="flex-1 text-xs bg-purple-50 text-purple-600 px-2 py-1 rounded hover:bg-purple-100">➕ 引入</button>
+                            `}
+                            <button onclick="viewQuestionStats('${q._id}')" class="flex-1 text-xs bg-green-50 text-green-600 px-2 py-1 rounded hover:bg-green-100">📊 统计</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 显示创建题目模态框
+        function showCreateQuestionModal() {
+            const modal = document.getElementById('create-question-modal');
+            modal.classList.remove('hidden');
+        }
+
+        // 关闭创建题目模态框
+        function closeCreateQuestionModal() {
+            const modal = document.getElementById('create-question-modal');
+            modal.classList.add('hidden');
+            document.getElementById('create-question-form').reset();
+        }
+
+        // 创建题目
+        async function createQuestion() {
+            try {
+                const text = document.getElementById('new-question-text').value;
+                const type = document.getElementById('new-question-type').value;
+                const isRequired = document.getElementById('new-question-required').checked;
+                const isShared = document.getElementById('new-question-shared').checked;
+                
+                const options = [];
+                if (type === 'single' || type === 'multiple') {
+                    const optionTexts = document.querySelectorAll('.new-option-text');
+                    optionTexts.forEach((opt, idx) => {
+                        if (opt.value.trim()) {
+                            options.push({ id: `opt${idx + 1}`, text: opt.value.trim() });
+                        }
+                    });
+                }
+                
+                const res = await fetch(`${API_BASE}/questions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({
+                        text,
+                        type,
+                        isRequired,
+                        isShared,
+                        options
+                    })
+                });
+                
+                if (!res.ok) {
+                    const error = await res.json();
+                    throw new Error(error.message || '创建失败');
+                }
+                
+                closeCreateQuestionModal();
+                loadQuestions();
+                alert('题目创建成功！');
+            } catch (err) {
+                alert('创建失败：' + err.message);
+            }
+        }
+
+        // 显示题目库选择模态框
+        function showQuestionBankModal() {
+            const modal = document.getElementById('question-bank-modal');
+            modal.classList.remove('hidden');
+            loadQuestionBankForSelection();
+        }
+
+        // 关闭题目库选择模态框
+        function closeQuestionBankModal() {
+            const modal = document.getElementById('question-bank-modal');
+            modal.classList.add('hidden');
+        }
+
+        // 加载题目库供选择
+        async function loadQuestionBankForSelection() {
+            try {
+                const res = await fetch(`${API_BASE}/questions/bank?page=1&limit=50`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!res.ok) throw new Error('加载题目库失败');
+                
+                const data = await res.json();
+                const container = document.getElementById('question-bank-list');
+                
+                container.innerHTML = data.questions.map(q => {
+                    const versionLabel = q.version ? `v${q.version}` : 'v1';
+                    const hasVersions = q.parentQuestionId || q.usageCount > 0;
+                    
+                    return `
+                    <div class="border border-gray-200 rounded-md p-3 hover:bg-gray-50">
+                        <div class="flex items-start">
+                            <input type="checkbox" value="${q._id}" data-text="${q.text.replace(/"/g, '&quot;')}" data-type="${q.type}" class="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded question-select-checkbox">
+                            <div class="ml-3 flex-1">
+                                <div class="flex items-center justify-between">
+                                    <div class="text-sm font-medium text-gray-900">${q.text}</div>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded">${versionLabel}</span>
+                                        ${hasVersions ? `<button onclick="showVersionSelector('${q._id}', event)" class="text-xs text-purple-600 hover:text-purple-800 underline">📜 选择版本</button>` : ''}
+                                    </div>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">
+                                    类型：${q.type} | 选项：${q.options ? q.options.length : 0} | 
+                                    被引用：${q.usageCount || 0} 次
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+            } catch (err) {
+                console.error('加载题目库失败:', err);
+            }
+        }
+
+        // 显示版本选择器
+        async function showVersionSelector(questionId, event) {
+            event.stopPropagation();
+            event.preventDefault();
+            
+            try {
+                // 获取所有版本
+                const res = await fetch(`${API_BASE}/questions/${questionId}/versions`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!res.ok) throw new Error('加载版本失败');
+                
+                const data = await res.json();
+                
+                if (data.versions.length === 0) {
+                    alert('没有可用版本');
+                    return;
+                }
+                
+                // 显示版本选择对话框
+                showVersionSelectionDialog(questionId, data.versions);
+                
+            } catch (err) {
+                alert('加载版本失败：' + err.message);
+            }
+        }
+        
+        // 显示版本选择对话框
+        function showVersionSelectionDialog(questionId, versions) {
+            const dialog = document.createElement('div');
+            dialog.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            
+            dialog.innerHTML = `
+                <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">📜 选择题目版本</h3>
+                    <p class="text-sm text-gray-600 mb-4">请选择要引入到问卷中的版本题目：</p>
+                    
+                    <div class="space-y-2 mb-4">
+                        ${versions.map((v, idx) => {
+                            const isLatest = v.version === Math.max(...versions.map(ver => ver.version));
+                            return `
+                            <label class="flex items-start p-3 border ${isLatest ? 'border-blue-500 bg-blue-50' : 'border-gray-200'} rounded-md hover:bg-gray-50 cursor-pointer">
+                                <input type="radio" name="version-select" value="${v._id}" 
+                                    data-text="${v.text.replace(/"/g, '&quot;')}" 
+                                    data-type="${v.type}"
+                                    data-version="v${v.version}"
+                                    class="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300">
+                                <div class="ml-3 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <div class="text-sm font-medium ${isLatest ? 'text-blue-900' : 'text-gray-900'}">${v.text}</div>
+                                        <span class="px-2 py-0.5 text-xs font-medium ${isLatest ? 'bg-blue-200 text-blue-800' : 'bg-gray-100 text-gray-800'} rounded">v${v.version}</span>
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        类型：${v.type} | 选项：${v.options && v.options.length > 0 ? v.options.length : 0} | 
+                                        创建时间：${new Date(v.createdAt).toLocaleString('zh-CN')}
+                                        ${isLatest ? ' | <span class="text-blue-600 font-medium">最新版本</span>' : ''}
+                                    </div>
+                                </div>
+                            </label>
+                        `;
+                        }).join('')}
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="this.closest('.fixed').remove()" 
+                            class="px-4 py-2 text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">
+                            取消
+                        </button>
+                        <button onclick="confirmVersionSelection('${questionId}')" 
+                            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                            ✓ 确认选择
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(dialog);
+            
+            // 默认选中最新版本
+            const latestVersion = versions.reduce((max, v) => v.version > max.version ? v : max);
+            const radio = dialog.querySelector(`input[value="${latestVersion._id}"]`);
+            if (radio) radio.checked = true;
+        }
+        
+        // 确认版本选择
+        function confirmVersionSelection(originalQuestionId) {
+            const selected = document.querySelector('input[name="version-select"]:checked');
+            
+            if (!selected) {
+                alert('请选择一个版本');
+                return;
+            }
+            
+            const versionId = selected.value;
+            const text = selected.dataset.text;
+            const type = selected.dataset.type;
+            const version = selected.dataset.version;
+            
+            // 将题目添加到问卷中
+            addExistingQuestion(versionId, text, type, version);
+            
+            // 关闭对话框
+            const dialog = document.querySelector('.fixed');
+            if (dialog) dialog.remove();
+            
+            // 关闭题目库弹窗
+            closeQuestionBankModal();
+        }
+
+        // 引入选中的题目
+        function importSelectedQuestions() {
+            const checkboxes = document.querySelectorAll('.question-select-checkbox:checked');
+            if (checkboxes.length === 0) {
+                alert('请至少选择一个题目');
+                return;
+            }
+            
+            checkboxes.forEach(checkbox => {
+                const questionId = checkbox.value;
+                const text = checkbox.dataset.text;
+                const type = checkbox.dataset.type;
+                
+                // 将题目添加到问卷中
+                addExistingQuestion(questionId, text, type);
+            });
+            
+            closeQuestionBankModal();
+        }
+
+        // 添加已有题目到问卷
+        async function addExistingQuestion(questionId, text, type, versionLabel = null) {
+            const container = document.getElementById('questions-container');
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'question-item bg-gray-50 p-4 rounded-md border border-gray-200';
+            questionDiv.dataset.questionId = questionId;
+            questionDiv.dataset.isExisting = 'true';
+            
+            // 检查题目版本状态
+            let versionInfo = '';
+            let warningMessage = '';
+            
+            try {
+                const res = await fetch(`${API_BASE}/questions/${questionId}`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (res.ok) {
+                    const questionData = await res.json();
+                    versionInfo = versionLabel ? `版本：${versionLabel}` : `版本：v${questionData.version || 1}`;
+                    
+                    // 检查题目是否被已发布问卷锁定
+                    const usageRes = await fetch(`${API_BASE}/questions/${questionId}/usage`, {
+                        headers: { 'Authorization': `Bearer ${currentToken}` }
+                    });
+                    
+                    if (usageRes.ok) {
+                        const usageData = await usageRes.json();
+                        const publishedSurveys = usageData.usageList.filter(u => u.isPublished);
+                        
+                        if (publishedSurveys.length > 0) {
+                            warningMessage = `⚠️ 该题目已被 ${publishedSurveys.length} 个已发布问卷引用，修改将创建新版本`;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('检查题目版本失败:', err);
+            }
+            
+            questionDiv.innerHTML = `
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="text-sm font-medium text-gray-700">${text}</span>
+                            <span class="px-2 py-1 text-xs bg-purple-100 text-purple-700 rounded">从题库引入</span>
+                            ${versionInfo ? `<span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded">${versionInfo}</span>` : ''}
+                        </div>
+                        ${warningMessage ? `<div class="text-xs text-orange-600 mt-1">${warningMessage}</div>` : ''}
+                    </div>
+                    <button type="button" onclick="this.closest('.question-item').remove()" class="text-red-500 hover:text-red-700 text-sm ml-2">删除</button>
+                </div>
+                <input type="hidden" class="question-text" value="${text}">
+                <input type="hidden" class="question-type" value="${type}">
+                <input type="hidden" class="question-reference-id" value="${questionId}">
+            `;
+            
+            container.appendChild(questionDiv);
+        }
+
+        // 查看题目统计（跳转到题目详情页）
+        function viewQuestionStats(questionId) {
+            window.open(`/question_detail.html?id=${questionId}`, '_blank');
+        }
+
+        // 编辑题目
+        async function editQuestion(questionId) {
+            alert('题目编辑功能开发中... (questionId: ' + questionId + ')');
+        }
+
+        // 切换题目共享状态
+        async function toggleQuestionShare(questionId, isShared) {
+            try {
+                const res = await fetch(`${API_BASE}/questions/${questionId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({ isShared })
+                });
+                
+                if (!res.ok) throw new Error('操作失败');
+                
+                loadQuestions();
+                alert(isShared ? '已设置为共享' : '已取消共享');
+            } catch (err) {
+                alert('操作失败：' + err.message);
+            }
+        }
+
+        // 删除题目
+        async function deleteQuestion(questionId) {
+            if (!confirm('确定要删除这道题目吗？删除后无法恢复！')) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_BASE}/questions/${questionId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+                
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(data.message || '删除失败');
+                }
+                
+                loadQuestions();
+                alert('题目已删除');
+            } catch (err) {
+                alert('删除失败：' + err.message);
+            }
+        }
+
+        // 查看版本历史
+        function viewVersionHistory(questionId) {
+            window.open(`/question_versions.html?id=${questionId}`, '_blank');
+        }
+
+        // 清理重复题目
+        async function cleanupDuplicateQuestions() {
+            if (!confirm('确定要清理重复题目吗？系统将自动保留每个题目的最新版本。\n\n注意：此操作不可恢复！')) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_BASE}/questions/cleanup-duplicates`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+                
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(data.message || '清理失败');
+                }
+                
+                loadQuestions();
+                alert(`清理完成！\n删除了 ${data.deletedCount || 0} 个重复题目\n保留了 ${data.keptCount || 0} 个题目`);
+            } catch (err) {
+                alert('清理失败：' + err.message);
+            }
+        }
+
+        // 添加新选项输入框（创建题目时用）
+        function addNewOption() {
+            const container = document.querySelector('#new-options-container > div');
+            const count = container.children.length + 1;
+            const div = document.createElement('div');
+            div.innerHTML = `<input type="text" class="new-option-text w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="选项 ${count}">`;
+            container.appendChild(div);
+        }
+
+        // 切换选项输入显示
+        function toggleOptionsInput() {
+            const type = document.getElementById('new-question-type').value;
+            const container = document.getElementById('new-options-container');
+            if (type === 'single' || type === 'multiple') {
+                container.classList.remove('hidden');
+                if (container.querySelector('div').children.length === 0) {
+                    addNewOption();
+                }
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+    </script>
+
+    <!-- 创建题目模态框 -->
+    <div id="create-question-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">创建题目</h3>
+                <form id="create-question-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">题目文本</label>
+                        <input type="text" id="new-question-text" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">题目类型</label>
+                        <select id="new-question-type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="toggleOptionsInput()">
+                            <option value="single">单选题</option>
+                            <option value="multiple">多选题</option>
+                            <option value="text">文本题</option>
+                            <option value="number">数字题</option>
+                        </select>
+                    </div>
+                    <div id="new-options-container" class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">选项</label>
+                        <div class="space-y-2"></div>
+                        <button type="button" onclick="addNewOption()" class="text-sm text-blue-600 hover:text-blue-800">+ 添加选项</button>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="new-question-required" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="new-question-required" class="ml-2 block text-sm text-gray-900">必填</label>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="new-question-shared" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="new-question-shared" class="ml-2 block text-sm text-gray-900">共享到题目库</label>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-4">
+                        <button type="button" onclick="closeCreateQuestionModal()" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">取消</button>
+                        <button type="button" onclick="createQuestion()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">创建</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 题目库选择模态框 -->
+    <div id="question-bank-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">从题库选择题目</h3>
+                <div id="question-bank-list" class="space-y-2 max-h-96 overflow-y-auto mb-4">
+                    <!-- 题目列表将动态加载 -->
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeQuestionBankModal()" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">取消</button>
+                    <button type="button" onclick="importSelectedQuestions()" class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">引入选中题目</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

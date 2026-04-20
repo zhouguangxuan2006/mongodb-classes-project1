@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>题目统计详情</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .stat-card { transition: all 0.3s ease; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold text-gray-900">📊 题目统计详情</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="window.close()" class="text-sm text-gray-600 hover:text-gray-800">关闭窗口</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 加载状态 -->
+        <div id="loading" class="text-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="mt-4 text-gray-600">加载中...</p>
+        </div>
+
+        <!-- 错误提示 -->
+        <div id="error-message" class="hidden max-w-2xl mx-auto bg-red-50 border border-red-200 rounded-md p-4">
+            <p class="text-red-800"></p>
+        </div>
+
+        <!-- 统计内容 -->
+        <div id="stats-content" class="hidden fade-in space-y-6">
+            <!-- 题目信息卡片 -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h2 id="question-title" class="text-2xl font-bold text-gray-900"></h2>
+                        <div class="mt-2 flex items-center space-x-4 text-sm text-gray-600">
+                            <span id="question-type"></span>
+                            <span>•</span>
+                            <span id="question-version"></span>
+                            <span>•</span>
+                            <span id="version-count"></span>
+                        </div>
+                    </div>
+                    <button onclick="loadStats()" class="text-blue-600 hover:text-blue-800 text-sm">🔄 刷新</button>
+                </div>
+                
+                <!-- 总体统计 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                    <div class="stat-card bg-blue-50 rounded-lg p-4">
+                        <div class="text-sm font-medium text-blue-600 mb-1">总回答数</div>
+                        <div id="total-responses" class="text-2xl font-bold text-blue-900"></div>
+                    </div>
+                    <div class="stat-card bg-green-50 rounded-lg p-4">
+                        <div class="text-sm font-medium text-green-600 mb-1">问卷数量</div>
+                        <div id="total-surveys" class="text-2xl font-bold text-green-900"></div>
+                    </div>
+                    <div class="stat-card bg-purple-50 rounded-lg p-4">
+                        <div class="text-sm font-medium text-purple-600 mb-1">版本数量</div>
+                        <div id="version-total" class="text-2xl font-bold text-purple-900"></div>
+                    </div>
+                    <div class="stat-card bg-yellow-50 rounded-lg p-4">
+                        <div class="text-sm font-medium text-yellow-600 mb-1">平均每个问卷</div>
+                        <div id="avg-per-survey" class="text-2xl font-bold text-yellow-900"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 选择题统计 -->
+            <div id="choice-stats" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">📊 选项分布统计</h3>
+                <div id="option-chart" class="space-y-4">
+                    <!-- 选项条形图将动态插入 -->
+                </div>
+            </div>
+
+            <!-- 数字题统计 -->
+            <div id="number-stats" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">🔢 数字统计</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-sm text-gray-600 mb-1">平均值</div>
+                        <div id="num-average" class="text-xl font-bold text-gray-900"></div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-sm text-gray-600 mb-1">最小值</div>
+                        <div id="num-min" class="text-xl font-bold text-gray-900"></div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-sm text-gray-600 mb-1">最大值</div>
+                        <div id="num-max" class="text-xl font-bold text-gray-900"></div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-sm text-gray-600 mb-1">总和</div>
+                        <div id="num-sum" class="text-xl font-bold text-gray-900"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文本题统计 -->
+            <div id="text-stats" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">📝 文本回答统计</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-sm text-gray-600 mb-1">总回答数</div>
+                        <div id="text-total" class="text-xl font-bold text-gray-900"></div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-sm text-gray-600 mb-1">不同回答数</div>
+                        <div id="text-unique" class="text-xl font-bold text-gray-900"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 各问卷统计 -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">📋 各问卷统计详情</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">问卷名称</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">回答数</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">详情</th>
+                            </tr>
+                        </thead>
+                        <tbody id="survey-stats-table" class="bg-white divide-y divide-gray-200">
+                            <!-- 问卷统计将动态插入 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_BASE = '/api';
+        let currentToken = localStorage.getItem('token');
+
+        // 从 URL 获取题目 ID
+        function getQuestionIdFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', () => {
+            const questionId = getQuestionIdFromURL();
+            if (!questionId) {
+                showError('缺少题目 ID 参数');
+                return;
+            }
+            loadStats();
+        });
+
+        // 加载统计数据
+        async function loadStats() {
+            const questionId = getQuestionIdFromURL();
+            
+            try {
+                const res = await fetch(`${API_BASE}/questions/${questionId}/cross-survey-stats`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!res.ok) {
+                    const error = await res.json();
+                    throw new Error(error.message || '加载失败');
+                }
+                
+                const data = await res.json();
+                renderStats(data);
+            } catch (err) {
+                console.error('加载统计失败:', err);
+                showError(err.message);
+            }
+        }
+
+        // 渲染统计
+        function renderStats(data) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+            document.getElementById('stats-content').classList.remove('hidden');
+            
+            // 题目信息
+            document.getElementById('question-title').textContent = data.questionText || '未知题目';
+            document.getElementById('question-type').textContent = getTypeLabel(data.questionType);
+            document.getElementById('question-version').textContent = `当前版本：v${data.version || 1}`;
+            document.getElementById('version-count').textContent = `共 ${data.versionCount || 0} 个版本`;
+            
+            // 总体统计
+            document.getElementById('total-responses').textContent = data.totalResponses || 0;
+            document.getElementById('total-surveys').textContent = data.totalSurveys || 0;
+            document.getElementById('version-total').textContent = data.versionCount || 0;
+            
+            const avg = data.totalSurveys > 0 
+                ? (data.totalResponses / data.totalSurveys).toFixed(1) 
+                : 0;
+            document.getElementById('avg-per-survey').textContent = avg;
+            
+            // 根据题目类型渲染不同统计
+            if (data.questionType === 'single' || data.questionType === 'multiple') {
+                renderChoiceStats(data);
+            } else if (data.questionType === 'number') {
+                renderNumberStats(data);
+            } else if (data.questionType === 'text') {
+                renderTextStats(data);
+            }
+            
+            // 渲染问卷统计表格
+            renderSurveyTable(data);
+        }
+
+        // 渲染选择题统计
+        function renderChoiceStats(data) {
+            document.getElementById('choice-stats').classList.remove('hidden');
+            const container = document.getElementById('option-chart');
+            
+            if (!data.optionStats || Object.keys(data.optionStats).length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">暂无数据</p>';
+                return;
+            }
+            
+            const total = data.totalResponses;
+            const options = Object.values(data.optionStats);
+            const maxCount = Math.max(...options.map(o => o.count));
+            
+            container.innerHTML = options.map(opt => {
+                const percentage = total > 0 ? ((opt.count / total) * 100).toFixed(1) : 0;
+                const barWidth = total > 0 ? ((opt.count / maxCount) * 100) : 0;
+                
+                return `
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-700">${opt.text}</span>
+                            <div class="text-right">
+                                <span class="text-sm font-bold text-gray-900">${opt.count}</span>
+                                <span class="text-xs text-gray-500 ml-2">(${percentage}%)</span>
+                            </div>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3">
+                            <div class="bg-blue-600 h-3 rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染数字题统计
+        function renderNumberStats(data) {
+            document.getElementById('number-stats').classList.remove('hidden');
+            
+            if (data.numericStats) {
+                document.getElementById('num-average').textContent = data.numericStats.average || 0;
+                document.getElementById('num-min').textContent = data.numericStats.min || 0;
+                document.getElementById('num-max').textContent = data.numericStats.max || 0;
+                document.getElementById('num-sum').textContent = data.numericStats.sum || 0;
+            }
+        }
+
+        // 渲染文本题统计
+        function renderTextStats(data) {
+            document.getElementById('text-stats').classList.remove('hidden');
+            
+            if (data.textStats) {
+                document.getElementById('text-total').textContent = data.textStats.total || 0;
+                document.getElementById('text-unique').textContent = data.textStats.uniqueCount || 0;
+            }
+        }
+
+        // 渲染问卷统计表格
+        function renderSurveyTable(data) {
+            const tbody = document.getElementById('survey-stats-table');
+            
+            if (!data.surveyStats || data.surveyStats.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-4 text-center text-gray-500">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = data.surveyStats.map(stat => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${stat.surveyTitle}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${stat.responses} 回答</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-blue-600">
+                        <button onclick="viewSurvey('${stat.surveyId}')" class="hover:text-blue-800">查看详情</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 获取题目类型标签
+        function getTypeLabel(type) {
+            const labels = {
+                single: '🔘 单选题',
+                multiple: '☑️ 多选题',
+                text: '📝 文本题',
+                number: '🔢 数字题'
+            };
+            return labels[type] || type;
+        }
+
+        // 显示错误
+        function showError(message) {
+            document.getElementById('loading').classList.add('hidden');
+            const errorEl = document.getElementById('error-message');
+            errorEl.classList.remove('hidden');
+            errorEl.querySelector('p').textContent = '错误：' + message;
+        }
+
+        // 查看问卷详情
+        function viewSurvey(surveyId) {
+            // 打开问卷详情页
+            window.open(`/survey.html?id=${surveyId}`, '_blank');
+        }
+    </script>
+</body>
+</html>
